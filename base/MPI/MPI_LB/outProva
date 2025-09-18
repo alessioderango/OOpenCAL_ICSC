@@ -1,0 +1,12 @@
+step 0 node 0 E -95 W 0
+step 0 node 1 E 0 W 95
+step 0 node 2 E 0 W 0
+step 0 node 3 E 0 W 0
+step 1 node 0 E 0 W 0
+step 1 node 1 E 0 W 0
+step 1 node 2 E 0 W 0
+step 1 node 3 E 0 W 0
+seq: 0
+-5 -200 50 
+seq: 1
+-95 0 0 

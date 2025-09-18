@@ -1,0 +1,2 @@
+export MPI_LIB=/usr/lib
+export MPI_INC=/usr/include

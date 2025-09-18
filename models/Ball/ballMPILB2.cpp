@@ -1,0 +1,86 @@
+#include "Ball.h"
+#include <MPI/MPI_LB/Engine2DMPILB.cpp>
+#include <MPI/MPI_LB/Space2DMpiLB2.h>
+#include <chrono>
+#include <iostream>
+#include <math.h>
+#include <thread>
+#include <unistd.h>
+#include <util.hpp>
+using namespace std;
+
+void readConfigurationFile(int infoFromFile[8], char *outputFileName)
+{
+    char str[999];
+    int n = 0;
+    FILE *file;
+    file = fopen("Configuration.txt", "r");
+    if (file)
+    {
+        int i = 1;
+        while (fscanf(file, "%s", str) != EOF && i <= 16)
+        {
+            if (i % 2 == 0)
+                infoFromFile[n++] = atoi(str);
+            ++i;
+        }
+
+        int x = fscanf(file, "%s", str);
+        int y = fscanf(file, "%s", str);
+        strcpy(outputFileName, str);
+        fclose(file);
+    }
+}
+
+void createOutputDir()
+{
+   std::string cmd = "mkdir -p ./Output";
+   std::cout << " cmd " << cmd << std::endl;
+   system(cmd.c_str());
+}
+
+int main(int argc, char *argv[])
+{
+    int infoFromFile[8];
+    char *outputFileName = new char[256];
+    readConfigurationFile(infoFromFile, outputFileName);
+
+    int dimX = infoFromFile[0]; //numero colonne
+    int dimY = infoFromFile[1]; //numero righe
+    int borderSizeX = infoFromFile[2];
+    int borderSizeY = infoFromFile[3];
+    int numBorders = infoFromFile[4];
+    int nNodeX = infoFromFile[5];
+    int nNodeY = infoFromFile[6];
+    int nsteps = infoFromFile[7];
+
+    createOutputDir();
+
+    int DIM_Y = dimY;
+    int DIM_X = dimX;
+    
+    int NUMERO_STEP = nsteps;
+
+    Space2DMpiLB2<BallCell> spaceMPI(dimX, dimY, borderSizeX, borderSizeY, nNodeX, nNodeY, NUMERO_STEP,outputFileName);
+
+    Ball<Space2DMpi<BallCell>> ball;
+
+	Engine2DMPILB<BallCell, Space2DMpi<BallCell>, Ball<Space2DMpi<BallCell>>> engineMPI;
+
+    engineMPI.setModel(&ball);
+    engineMPI.setSpace(&spaceMPI);
+    engineMPI.setNsteps(NUMERO_STEP);
+    engineMPI.setStepLB(10);
+
+    ball.setSpace(&spaceMPI);
+
+	util::Timer cl_timer;
+    engineMPI.start();
+	ball.finalize();
+    double cl_time = static_cast<double>(cl_timer.getTimeMilliseconds()) / 1000.0;
+    printf("Elapsed time: %lf [s]\n", cl_time);
+
+    delete[] outputFileName;
+
+    return 0;
+}
